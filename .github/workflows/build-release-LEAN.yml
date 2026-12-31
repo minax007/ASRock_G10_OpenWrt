@@ -9,15 +9,15 @@ on:
   workflow_dispatch:
 
 env:
-  VERSION: "24.10.4"
+  VERSION: "25.12.7"
   BOARD: "ipq806x"
   SUBTARGET: "generic"
   PROFILE: "asrock_g10"
-  PACKAGES_TYPE1: "luci luci-theme-material luci-app-adblock tcpdump luci-app-nlbwmon luci-app-cpu-status-mini luci-app-temp-status internet-detector luci-app-internet-detector luci-app-log-viewer luci-compat -ip6tables -odhcp6c -kmod-ipv6 -kmod-ip6tables -odhcpd-ipv6only -ppp -ppp-mod-pppoe luci-app-https-dns-proxy curl -opkg openssh-sftp-server"
+  PACKAGES_TYPE1: "luci luci-theme-material tcpdump -ip6tables -odhcp6c -kmod-ipv6 -kmod-ip6tables -odhcpd-ipv6only -ppp -ppp-mod-pppoe luci-app-https-dns-proxy curl openssh-sftp-server luci-app-adblock internet-detector luci-app-internet-detector luci-app-log-viewer luci-app-nlbwmon luci-compat luci-app-cpu-status-mini luci-app-temp-status" 
+  # PACKAGES_TYPE2: "luci luci-theme-material luci-app-adblock tcpdump luci-app-nlbwmon luci-app-cpu-status-mini luci-app-temp-status internet-detector luci-app-internet-detector luci-app-log-viewer luci-compat -ip6tables -odhcp6c -kmod-ipv6 -kmod-ip6tables -odhcpd-ipv6only -ppp -ppp-mod-pppoe luci-app-https-dns-proxy curl -opkg openssh-sftp-server"
 
 jobs:
   build:
-    permissions: write-all
     runs-on: ubuntu-latest
     if: github.event.repository.owner.id == github.event.sender.id
 
@@ -34,21 +34,21 @@ jobs:
     - name: Download imagebuilder
       working-directory: /mnt/workdir
       run: |
-        curl -O "https://downloads.openwrt.org/releases/${{ env.VERSION }}/targets/${{ env.BOARD }}/${{ env.SUBTARGET }}/openwrt-imagebuilder-${{ env.VERSION }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64.tar.zst"
-        tar xvaf openwrt-imagebuilder-${{ env.VERSION }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64.tar.zst
-        ln -sf /mnt/workdir/openwrt-imagebuilder-${{ env.VERSION }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64 $GITHUB_WORKSPACE/openwrt
+        curl -O "https://downloads.openwrt.org/releases/${{ env.RELEASE }}/targets/${{ env.BOARD }}/${{ env.SUBTARGET }}/openwrt-imagebuilder-${{ env.RELEASE }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64.tar.zst"
+        tar xvaf openwrt-imagebuilder-${{ env.RELEASE }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64.tar.zst
+        ln -sf /mnt/workdir/openwrt-imagebuilder-${{ env.RELEASE }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64 $GITHUB_WORKSPACE/openwrt
  
     # Pull the first six letters from the version.buildinfo-file for naming the release e. g. "R16767"
     - name: Download version info
       run: |
-        curl -O "https://downloads.openwrt.org/releases/${{ env.VERSION }}/targets/${{ env.BOARD }}/${{ env.SUBTARGET }}/version.buildinfo"
+        curl -O "https://downloads.openwrt.org/releases/${{ env.RELEASE }}/targets/${{ env.BOARD }}/${{ env.SUBTARGET }}/version.buildinfo"
         echo "OPENWRT_VERSION=$(cut -c-6 <<< cat version.buildinfo)" >> $GITHUB_ENV 
-     
-    - name: Include External ipk-Packages
+
+    - name: Include External apk-Packages
       run: |
-        wget -O packages.txt https://github.com/minax007/packages/raw/main/external-package-urls.txt
-        cat packages.txt | xargs wget -P /mnt/workdir/openwrt-imagebuilder-${{ env.VERSION }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64/packages
-        
+        wget -O packages.txt https://github.com/minax007/packages/raw/main/external-package-urls-apk.txt
+        cat packages.txt | xargs wget -P /mnt/workdir/openwrt-imagebuilder-${{ env.RELEASE }}-${{ env.BOARD }}-${{ env.SUBTARGET }}.Linux-x86_64/packages
+
     - name: Build the image of type 1
       id: type1
       run: |
